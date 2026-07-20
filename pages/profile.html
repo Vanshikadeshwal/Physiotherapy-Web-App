@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile Setup — PhysioAI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    body { display: flex; flex-direction: column; min-height: 100vh; }
+    .profile-box { width: 100%; max-width: 460px; }
+    .step-bar { display: flex; gap: 6px; margin-bottom: 20px; }
+    .step { flex: 1; height: 4px; border-radius: 2px; background: var(--bo); }
+    .step.done { background: var(--td); }
+    .step.active { background: var(--t); box-shadow: 0 0 8px var(--t); }
+  </style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <nav>
+    <a href="../index.html" class="logo">Physio<span>AI</span><small>by GPNV Creations</small></a>
+    <span style="font-size:.78rem;color:var(--m);">Step 2 of 2 — Profile</span>
+  </nav>
+
+  <div class="cw" style="position:relative;z-index:2;">
+    <div class="card profile-box">
+      <div class="step-bar">
+        <div class="step done"></div>
+        <div class="step active"></div>
+      </div>
+
+      <div class="card-title">Set Up Your Recovery Profile</div>
+      <p style="color:var(--m);font-size:.8rem;margin-bottom:18px;">
+        We personalise your exercise plan based on your injury. This helps the AI ghost know exactly which exercises to guide you through.
+      </p>
+
+      <div class="g2">
+        <div class="fg"><label>Age *</label><input id="pr-age" type="number" placeholder="28" min="5" max="100"></div>
+        <div class="fg"><label>Weight (kg) *</label><input id="pr-wt" type="number" placeholder="65"></div>
+      </div>
+
+      <div class="fg">
+        <label>Injury Type *</label>
+        <select id="pr-inj" onchange="fillCauses()">
+          <option value="">Select your injury…</option>
+          <option>Shoulder Pain</option>
+          <option>Neck Pain</option>
+          <option>Back Pain</option>
+          <option>Leg Pain</option>
+          <option>Ankle/Foot Pain</option>
+          <option>Foot Pain</option>
+          <option>Knee Pain</option>
+          <option>Hip Pain</option>
+          <option>Elbow/Wrist Pain</option>
+        </select>
+      </div>
+
+      <div class="fg">
+        <label>Cause / Condition *</label>
+        <select id="pr-caus">
+          <option value="">Select cause…</option>
+        </select>
+      </div>
+
+      <!-- Symptoms preview -->
+      <div id="symptomPreview" style="display:none;margin-bottom:14px;padding:12px;background:rgba(0,201,177,.06);border:1px solid var(--bo);border-radius:10px;">
+        <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--m);margin-bottom:7px;font-weight:600;">Common Symptoms</div>
+        <div id="symptomList" style="font-size:.8rem;color:var(--m);line-height:1.8;"></div>
+      </div>
+
+      <button class="btn btn-p" style="width:100%;padding:11px;" onclick="saveProfile()">
+        Save &amp; Go to Dashboard →
+      </button>
+
+      <div class="credit mt-2">Made by <strong>GPNV Creations</strong></div>
+    </div>
+  </div>
+
+  <script>
+    function $(id){ return document.getElementById(id); }
+
+    function toast(msg, t='i'){
+      const w = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = 'toast toast-' + t;
+      el.textContent = msg;
+      w.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    const INJURY_CAUSES = {
+      "Shoulder Pain":    ["Frozen Shoulder","Calcific Tendinopathy","Shoulder Osteoarthritis","Rotator Cuff-Related Pain","AC Joint Disorder"],
+      "Neck Pain":        ["Muscle Strain","Cervical Spondylosis","Herniated Disc","Cervical Stenosis","Whiplash"],
+      "Back Pain":        ["Muscle Strain / Ligament Sprain","Herniated Disc","Spinal Stenosis","Spondylolisthesis"],
+      "Leg Pain":         ["Muscle Strain (Leg)","Shin Splints","Patellofemoral Pain (Leg)","Sciatica"],
+      "Ankle/Foot Pain":  ["Ankle Sprain","Achilles Tendinopathy","Ankle Osteoarthritis","Gout"],
+      "Foot Pain":        ["Plantar Fasciitis","Achilles Tendinitis"],
+      "Knee Pain":        ["Patellofemoral Pain","Meniscus Tear","IT Band Syndrome","Osteoarthritis"],
+      "Hip Pain":         ["Hip Flexor Strain","Bursitis","Hip Impingement"],
+      "Elbow/Wrist Pain": ["Tennis Elbow","Golfer's Elbow","Carpal Tunnel","De Quervain's"]
+    };
+
+    const CAUSE_SYMPTOMS = {
+      "Frozen Shoulder":              ["Severe shoulder stiffness","Cannot lift arm","Post-surgery pain","Night pain"],
+      "Calcific Tendinopathy":        ["Sudden sharp shoulder pain","Calcium deposits","Night pain","Limited movement"],
+      "Shoulder Osteoarthritis":      ["Morning stiffness","Grinding sensation","Deep aching","Reduced ROM"],
+      "Rotator Cuff-Related Pain":    ["Pain 60–120° arc","Weakness","Night pain (lying on side)","Overhead difficulty"],
+      "AC Joint Disorder":            ["Top of shoulder pain","AC joint tenderness","Pain reaching across body"],
+      "Muscle Strain":                ["Neck stiffness","Pain while turning head","Shoulder tightness","Sometimes headache"],
+      "Cervical Spondylosis":         ["Neck pain + stiffness","Tingling in hands","Headache at back of head","Radiating arm pain"],
+      "Herniated Disc":               ["Neck + arm pain","Numbness / tingling","Weakness in hand","Shooting pain"],
+      "Cervical Stenosis":            ["Neck pain","Spreading arm pain","Balance issues","Arm weakness"],
+      "Whiplash":                     ["Neck stiffness after impact","Headache","Reduced movement","Sometimes dizziness"],
+      "Muscle Strain / Ligament Sprain": ["Lower back pain","Muscle spasm","Pain bending/lifting","Stiffness"],
+      "Spinal Stenosis":              ["Leg pain while walking","Relieved by sitting","Numbness","Weakness in legs"],
+      "Spondylolisthesis":            ["Lower back pain","Pain on back-bending","Tight hamstrings","Leg pain"],
+      "Muscle Strain (Leg)":          ["Thigh or calf pain","Tightness","Sometimes swelling","Pain while walking"],
+      "Shin Splints":                 ["Front shin pain","Tenderness","Pain during/after exercise","Mild swelling"],
+      "Patellofemoral Pain (Leg)":    ["Kneecap pain","Stair pain","Squatting pain","Clicking sensation"],
+      "Sciatica":                     ["Pain radiating down leg","Burning or shooting pain","Tingling / numbness","Leg weakness"],
+      "Ankle Sprain":                 ["Pain while walking","Swelling + bruising","Tenderness around ankle","Limited movement"],
+      "Achilles Tendinopathy":        ["Back of heel pain","Morning stiffness","Pain while running","Tendon tenderness"],
+      "Ankle Osteoarthritis":         ["Morning stiffness","Grinding sensation","Swelling","Reduced movement"],
+      "Gout":                         ["Sudden severe ankle pain","Swelling + redness","Joint feels hot","Extreme tenderness"],
+      "Plantar Fasciitis":            ["Heel pain on first steps","Morning foot pain","Pain after long standing","Arch tightness"],
+      "Achilles Tendinitis":          ["Back of heel pain","Morning stiffness","Pain while walking/running","Tendon tenderness"]
+    };
+
+    function fillCauses(){
+      const inj = $('pr-inj').value;
+      const sel = $('pr-caus');
+      sel.innerHTML = '<option value="">Select cause…</option>';
+      (INJURY_CAUSES[inj] || []).forEach(c => {
+        const o = document.createElement('option');
+        o.value = o.textContent = c;
+        sel.appendChild(o);
+      });
+    }
+
+    $('pr-caus').addEventListener('change', function(){
+      const syms = CAUSE_SYMPTOMS[this.value];
+      const box = $('symptomPreview');
+      const list = $('symptomList');
+      if(syms){
+        list.innerHTML = syms.map(s => '✓ ' + s).join('<br>');
+        box.style.display = 'block';
+      } else {
+        box.style.display = 'none';
+      }
+    });
+
+    function saveProfile(){
+      const age  = $('pr-age').value.trim();
+      const wt   = $('pr-wt').value.trim();
+      const inj  = $('pr-inj').value;
+      const caus = $('pr-caus').value;
+      if(!age || !wt || !inj || !caus) return toast('Please fill all fields', 'e');
+
+      const user = JSON.parse(localStorage.getItem('pu') || '{}');
+      user.profile = { age, weight: wt, injury: inj, cause: caus, difficulty: 'Easy' };
+      localStorage.setItem('pu', JSON.stringify(user));
+
+      toast('Profile saved! 🎉', 's');
+      setTimeout(() => { window.location.href = 'dashboard.html'; }, 800);
+    }
+
+    // Redirect to login if not logged in
+    window.onload = () => {
+      const u = JSON.parse(localStorage.getItem('pu') || 'null');
+      if(!u) window.location.href = 'login.html';
+      // Pre-fill if editing
+      if(u && u.profile){
+        $('pr-age').value = u.profile.age || '';
+        $('pr-wt').value  = u.profile.weight || '';
+        if(u.profile.injury){
+          $('pr-inj').value = u.profile.injury;
+          fillCauses();
+          $('pr-caus').value = u.profile.cause || '';
+        }
+      }
+    };
+  </script>
+</body>
+</html>
